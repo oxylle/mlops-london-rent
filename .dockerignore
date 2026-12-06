@@ -1,0 +1,8 @@
+**
+!Dockerfile.train
+!requirements-train.txt
+!train.py
+!Dockerfile.api
+!requirements-api.txt
+!api.py
+!data_split.py
