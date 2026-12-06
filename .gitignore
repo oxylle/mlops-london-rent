@@ -1,0 +1,22 @@
+# Секреты и локальные настройки
+secretkeys.py
+.env
+.env.*
+!.env.example
+.aws/
+
+# Окружения и кэш
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Локальные данные, модели и временные файлы
+data/
+artifacts/
+*.pkl
+*.tmp
+.DS_Store
+Thumbs.db
