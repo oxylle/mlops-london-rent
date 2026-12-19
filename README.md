@@ -25,6 +25,11 @@ CSV доступен в Yandex Object Storage по адресу `s3://mlops26-co
 | `compose.yaml` | Запуск обучения и API с общим томом для модели |
 | `.dockerignore` | Файлы, разрешённые в контексте сборки Docker |
 | `.gitignore` | Исключения для секретов, окружений, кэша и локальных данных |
+| `03_mlflow.ipynb`, `requirements-mlflow.txt` | Сравнение экспериментов и зависимости MLflow |
+| `tests/`, `pytest.ini`, `requirements-tests.txt` | Тесты, настройки pytest и зависимости |
+| `.github/workflows/tests.yml` | Автоматический запуск тестов в GitHub Actions |
+| `app.py`, `requirements-streamlit.txt` | Дашборд Streamlit и его зависимости |
+| `examples/baseline_predictions.csv`, `examples/new_predictions.csv` | Примеры CSV для дашборда |
 | `README.md` | Описание и инструкция запуска |
 
 ## Запуск ноутбуков
@@ -109,3 +114,44 @@ Compose ждёт, пока `train` завершится с кодом 0. Зат�
 При успехе API отвечает HTTP 200 и возвращает JSON с числом в поле `predicted_price`. Если значения `bathrooms`, `bedrooms` или `beds` неизвестны, их можно опустить или передать как `null`. Пропуски обработает Pipeline.
 
 Команда `docker compose down` останавливает сервисы, сохраняя том с моделью.
+
+## ДЗ2
+
+Запускайте команды из корня проекта в окружении с Python 3.12.
+
+### MLflow
+
+```bash
+python -m pip install -r requirements-mlflow.txt
+python -m jupyterlab
+```
+
+Запустите все ячейки `03_mlflow.ipynb` с переменными доступа к S3 из раздела выше. При наличии только локального `secretkeys.py` задайте его значения в переменных окружения до запуска Jupyter. Ноутбук ведёт трекинг в SQLite внутри `artifacts/mlflow/` и выводит сравнение трёх запусков по MAE и R². Для каждого запуска сохраняется полный Pipeline в артефакте `model/model.pkl`.
+
+По умолчанию ноутбук читает данные из учебного S3. Если нужно проверить работу на локальной копии датасета той же структуры, задайте переменную `LISTINGS_CSV` с путём к этому файлу перед запуском Jupyter.
+
+Сохранённые результаты получены на учебном S3. Модели сравнивались по MAE на валидационной выборке.
+
+| Модель | Validation MAE | Test MAE | Test R² |
+|---|---:|---:|---:|
+| Ridge, alpha=10 | 117.821 | 119.137 | 0.113 |
+| Ridge, alpha=1 | 119.792 | 121.139 | 0.112 |
+| Linear Regression | 125.070 | 125.111 | 0.108 |
+
+### Тесты и CI
+
+```bash
+python -m pip install -r requirements-tests.txt
+python -m pytest
+```
+
+Тесты проверяют чтение CSV через имитацию S3, разбиение, предобработку, сохранение Pipeline и HTTP-запрос к FastAPI через TestClient. Ожидаемый результат — `6 passed`. Локальный запуск тестов и CI используют небольшие тестовые данные и имитацию S3. Docker, ключи S3 и MLflow-сервер для тестов не требуются. GitHub Actions запускает тесты при push и pull request. Результат виден во вкладке **Actions → Tests → pytest → Run tests**.
+
+### Streamlit
+
+```bash
+python -m pip install -r requirements-streamlit.txt
+python -m streamlit run app.py
+```
+
+Откройте локальный адрес, который Streamlit напечатает в терминале. Загрузите два CSV со столбцом `predicted_price`. Для проверки выберите `examples/baseline_predictions.csv` в поле «Базовая выборка», а `examples/new_predictions.csv` — в поле «Новая выборка». Оба примера синтетические. Интерфейс показывает число объектов, сводные статистики, изменение медианы, гистограмму с общими интервалами и кривые процентилей.
