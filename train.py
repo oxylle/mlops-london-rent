@@ -29,32 +29,37 @@ def read_listings():
         return pd.read_csv(body, dtype={"listing_id": "string"})
 
 
-def main():
-    df = read_listings()
-    numeric = ["latitude", "longitude", "accommodates", "bathrooms",
-               "bedrooms", "beds", "minimum_nights"]
-    categorical = ["neighbourhood_cleansed", "property_type", "room_type"]
+NUMERIC = ["latitude", "longitude", "accommodates", "bathrooms",
+           "bedrooms", "beds", "minimum_nights"]
+CATEGORICAL = ["neighbourhood_cleansed", "property_type", "room_type"]
 
-    parts = split_listings(df)
-    train, validation, test = (parts[name] for name in ("train", "validation", "test"))
-    features = numeric + categorical
-    X_train, y_train = train[features], train["price"]
-    X_validation, y_validation = validation[features], validation["price"]
-    X_test, y_test = test[features], test["price"]
+FEATURES = NUMERIC + CATEGORICAL
 
+
+def build_pipeline(regressor):
     preprocessor = ColumnTransformer([
-        ("numeric", SimpleImputer(strategy="median"), numeric),
+        ("numeric", SimpleImputer(strategy="median"), NUMERIC),
         ("categorical", make_pipeline(
             SimpleImputer(strategy="most_frequent"),
             OneHotEncoder(handle_unknown="ignore"),
-        ), categorical),
+        ), CATEGORICAL),
     ])
 
-    # fit настраивает и предобработку, и регрессию только на train.
-    pipeline = Pipeline([
+    return Pipeline([
         ("preprocessor", preprocessor),
-        ("regressor", LinearRegression()),
+        ("regressor", regressor),
     ])
+
+
+def main():
+    df = read_listings()
+    parts = split_listings(df)
+    train, validation, test = (parts[name] for name in ("train", "validation", "test"))
+    X_train, y_train = train[FEATURES], train["price"]
+    X_validation, y_validation = validation[FEATURES], validation["price"]
+    X_test, y_test = test[FEATURES], test["price"]
+
+    pipeline = build_pipeline(LinearRegression())
     pipeline.fit(X_train, y_train)
     predictions_before = pipeline.predict(X_test)
 
